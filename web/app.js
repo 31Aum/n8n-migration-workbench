@@ -318,6 +318,8 @@
     [50000, 120, "Pro 50k (50k execs)"]
   ];
 
+  const KIT_PRICE_USD = 49;
+
   let lastReport = null;
   let activeSourceName = SAMPLES.zapier.filename;
   let expandedSteps = new Set();
@@ -1120,9 +1122,9 @@
     }
 
     const baselineAnnual = getBaselineAnnualSavings(report);
-    const paybackDays = baselineAnnual > 0 ? Math.max(1, Math.ceil((99 / baselineAnnual) * 365)) : null;
+    const paybackDays = baselineAnnual > 0 ? Math.max(1, Math.ceil((KIT_PRICE_USD / baselineAnnual) * 365)) : null;
     const paybackNote = paybackDays
-      ? ` At ${formatMoney(baselineAnnual)}/yr in savings, the $99 Agency Hardening Kit pays for itself in ${paybackDays} day${paybackDays === 1 ? "" : "s"}.`
+      ? ` At ${formatMoney(baselineAnnual)}/yr in savings, the $${KIT_PRICE_USD} Agency Hardening Kit pays for itself in ${paybackDays} day${paybackDays === 1 ? "" : "s"}.`
       : "";
 
     el.innerHTML = `<strong>Cutover risk detected:</strong> This workflow carries ${escapeHtml(triggers.join(", "))}. Ensure Postgres webhook idempotency (<code>ops.webhook_idempotency</code>) and DLQ error replay before switching production webhooks.${escapeHtml(paybackNote)}`;
@@ -1368,8 +1370,8 @@
     const baselineAnnual = getBaselineAnnualSavings(report);
     const line = document.getElementById("kitPaybackLine");
     if (baselineAnnual > 0) {
-      const days = Math.max(1, Math.ceil((99 / baselineAnnual) * 365));
-      line.textContent = `At ${formatMoney(baselineAnnual)}/yr in savings, the $99 Agency Hardening Kit pays for itself in ${days} day${days === 1 ? "" : "s"}.`;
+      const days = Math.max(1, Math.ceil((KIT_PRICE_USD / baselineAnnual) * 365));
+      line.textContent = `At ${formatMoney(baselineAnnual)}/yr in savings, the $${KIT_PRICE_USD} Agency Hardening Kit pays for itself in ${days} day${days === 1 ? "" : "s"}.`;
     } else {
       line.textContent = "Includes SUL-safe single-tenant Docker/Caddy stacks, Postgres idempotency tables, and DLQ replay workflows.";
     }
