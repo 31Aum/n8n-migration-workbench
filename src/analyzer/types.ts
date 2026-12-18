@@ -73,6 +73,8 @@ export interface StepFinding {
   n8nEquivalent: string;
   parity: ParityLevel;
   flags: RiskFlag[];
+  effortHours: number;
+  effortFactors: string[];
   notes: string;
   mitigation: string;
 }
@@ -86,6 +88,7 @@ export interface TcoInput {
   vpsMonthlyCostUsd: number;
   opsHourlyValueUsd: number;
   monthlyOpsHours: number;
+  agencyHourlyRateUsd?: number;
 }
 
 export interface PlatformTcoEstimate {
@@ -105,9 +108,42 @@ export interface TcoComparison {
   input: TcoInput;
   estimates: PlatformTcoEstimate[];
   recommendedOption: "n8n_cloud" | "self_hosted_byoc";
+  cloudCeilingExceeded: boolean;
+  stayOnCurrentSuggested: boolean;
   recommendationReason: string;
   annualSavingsVsZapierUsd: number;
   annualSavingsVsMakeUsd: number;
+}
+
+export interface EffortBreakdown {
+  baseStepsHours: number;
+  oauthGateHours: number;
+  webhookTlsHours: number;
+  refactorHours: number;
+  httpFallbackHours: number;
+}
+
+export interface EffortEstimate {
+  agencyHourlyRateUsd: number;
+  estimatedHours: number;
+  estimatedMigrationCostUsd: number;
+  baselinePlatform: "zapier" | "make";
+  monthlySavingsVsBaselineUsd: number;
+  paybackMonths: number | null;
+  paybackMonthsVsZapier: number | null;
+  paybackMonthsVsMake: number | null;
+  breakdown: EffortBreakdown;
+}
+
+export interface CutoverChecklistItem {
+  id: string;
+  category: "oauth" | "webhooks" | "data_model" | "resilience" | "cutover";
+  severity: "critical" | "high" | "medium";
+  title: string;
+  rationale: string;
+  affectedSteps: string[];
+  verificationStep: string;
+  triggered: boolean;
 }
 
 export interface ReportSummary {
@@ -129,4 +165,6 @@ export interface MigrationReport {
   findings: StepFinding[];
   summary: ReportSummary;
   tco: TcoComparison;
+  effort: EffortEstimate;
+  cutoverChecklist: CutoverChecklistItem[];
 }

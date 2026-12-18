@@ -51,7 +51,17 @@ function inferZapierRole(
   return "action";
 }
 
-function extractAppString(node: RawZapierNode): string {
+function isNonBillableZapierStep(
+  role: StepRole,
+  appRaw: string,
+  actionRaw: string
+): boolean {
+  if (role === "trigger" || role === "filter" || role === "router") {
+    return true;
+  }
+  const combined = `${appRaw} ${actionRaw}`.toLowerCase();
+  return /\bformatter\b/.test(combined);
+}
   if (typeof node.app === "string" && node.app.trim()) {
     return node.app.trim();
   }
@@ -89,8 +99,8 @@ function parseZapierStepList(
     if (role === "loop") loopCount += 1;
     if (role === "router") routerCount += 1;
 
-    // In Zapier, triggers and Filters do not consume a paid task on free/standard rules
-    const isBillableTask = role !== "trigger" && role !== "filter";
+    // In Zapier, triggers, Filters, Paths, and Formatter consume 0 billable tasks
+    const isBillableTask = !isNonBillableZapierStep(role, appRaw, actionRaw);
 
     steps.push({
       index: idx + 1,
@@ -213,7 +223,7 @@ export function parseZapierText(
       actionRaw,
       title: cleaned,
       role,
-      isBillableTask: role !== "trigger" && role !== "filter",
+      isBillableTask: !isNonBillableZapierStep(role, appRaw, actionRaw),
       isLoopMultiplier: role === "loop",
     });
   });

@@ -56,6 +56,18 @@ function inferMakeRole(
   return "action";
 }
 
+function isMakeErrorHandler(fullModule: string): boolean {
+  const lower = fullModule.toLowerCase();
+  return (
+    lower.includes("error") ||
+    lower.includes("builtin:ignore") ||
+    lower.includes("builtin:rollback") ||
+    lower.includes("builtin:resume") ||
+    lower.includes("builtin:commit") ||
+    lower.includes("builtin:break")
+  );
+}
+
 function flattenMakeFlow(
   modules: MakeModule[],
   collector: ParsedStep[],
@@ -74,6 +86,8 @@ function flattenMakeFlow(
 
     const displayName =
       mod.metadata?.designer?.name || `${appRaw}: ${actionRaw}`;
+    // In Make.com Core credit model, Routers and Error Handlers consume 0 credits
+    const isBillableTask = role !== "router" && !isMakeErrorHandler(fullModule);
 
     collector.push({
       index: collector.length + 1,
@@ -82,8 +96,7 @@ function flattenMakeFlow(
       actionRaw,
       title: displayName,
       role,
-      // In Make, almost every executed module (including routers/sleep/iterators) counts as 1 operation
-      isBillableTask: true,
+      isBillableTask,
       isLoopMultiplier: role === "loop",
       notes: mod.filter?.name ? `Route filter: ${mod.filter.name}` : undefined,
     });

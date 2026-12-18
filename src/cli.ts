@@ -16,6 +16,7 @@ interface CliOptions {
   monthlyRuns?: number;
   hasComplianceNeed: boolean;
   vpsMonthlyCostUsd?: number;
+  agencyHourlyRateUsd?: number;
 }
 
 function printUsage(): void {
@@ -31,6 +32,7 @@ Options:
   -o, --out <path>         Write output to file instead of stdout
       --compliance         Flag strict data-residency/compliance requirement (favors BYOC)
       --vps-cost <number>  Monthly VPS cost USD for BYOC calculation (default: 8)
+      --hourly-rate <num>  Agency hourly rate USD for migration effort/payback (default: 100)
   -h, --help               Show this help message
 `);
 }
@@ -63,6 +65,8 @@ function parseArgs(argv: string[]): CliOptions {
       opts.hasComplianceNeed = true;
     } else if (arg === "--vps-cost") {
       opts.vpsMonthlyCostUsd = Number(argv[++i]);
+    } else if (arg === "--hourly-rate") {
+      opts.agencyHourlyRateUsd = Number(argv[++i]);
     } else if (!arg.startsWith("-") && !opts.inputPath) {
       opts.inputPath = arg;
     } else {
@@ -114,6 +118,12 @@ function main(): void {
     !Number.isNaN(opts.vpsMonthlyCostUsd)
   ) {
     tcoOverrides.vpsMonthlyCostUsd = opts.vpsMonthlyCostUsd;
+  }
+  if (
+    typeof opts.agencyHourlyRateUsd === "number" &&
+    !Number.isNaN(opts.agencyHourlyRateUsd)
+  ) {
+    tcoOverrides.agencyHourlyRateUsd = opts.agencyHourlyRateUsd;
   }
 
   const report = analyzeInput(rawInput, ruleset, tcoOverrides);

@@ -8,6 +8,7 @@ export * from "./rules.js";
 export * from "./parse-zapier.js";
 export * from "./parse-make.js";
 export * from "./tco-3way.js";
+export * from "./checklist.js";
 export * from "./report.js";
 
 export function detectAndParseWorkflows(rawInput: string | unknown): ParsedWorkflow[] {

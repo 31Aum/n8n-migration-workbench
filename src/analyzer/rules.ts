@@ -66,6 +66,50 @@ export function findConnectorRule(
   return null;
 }
 
+function computeStepEffort(
+  step: ParsedStep,
+  matchedConnectorId: string | null,
+  parity: StepFinding["parity"],
+  flags: RiskFlag[]
+): { effortHours: number; effortFactors: string[] } {
+  let hours = 0.5;
+  const factors: string[] = ["Native step baseline (+0.5h)"];
+
+  if (flags.includes("oauth_review_gate")) {
+    hours += 0.5;
+    factors.push("OAuth re-auth gate (+0.5h)");
+  }
+
+  const isWebhookTls =
+    (step.role === "trigger" && !flags.includes("polling_only_trap")) ||
+    matchedConnectorId === "webhooks";
+  if (isWebhookTls) {
+    hours += 1.0;
+    factors.push("Webhook / TLS endpoint (+1.0h)");
+  }
+
+  const isRefactor =
+    step.role === "router" ||
+    step.role === "loop" ||
+    /\b(code|javascript|python|formatter)\b/i.test(
+      `${step.appRaw} ${step.actionRaw} ${step.title}`
+    );
+  if (isRefactor) {
+    hours += 1.5;
+    factors.push("Branching / looping / code refactor (+1.5h)");
+  }
+
+  if (flags.includes("http_fallback_required") || parity === "http_only") {
+    hours += 2.5;
+    factors.push("HTTP fallback / unmapped app (+2.5h)");
+  }
+
+  return {
+    effortHours: Math.round(hours * 100) / 100,
+    effortFactors: factors,
+  };
+}
+
 export function evaluateStepFinding(
   workflowId: string,
   workflowName: string,
@@ -79,6 +123,7 @@ export function evaluateStepFinding(
     if (step.role === "trigger") {
       fallbackFlags.push("polling_only_trap");
     }
+    const effort = computeStepEffort(step, null, "http_only", fallbackFlags);
     return {
       workflowId,
       workflowName,
@@ -91,6 +136,8 @@ export function evaluateStepFinding(
       n8nEquivalent: "n8n-nodes-base.httpRequest (verify community/built-in node)",
       parity: "http_only",
       flags: fallbackFlags,
+      effortHours: effort.effortHours,
+      effortFactors: effort.effortFactors,
       notes:
         "No deterministic rule matched this connector. Verify whether a built-in n8n node exists or implement via HTTP Request node.",
       mitigation:
@@ -132,6 +179,9 @@ export function evaluateStepFinding(
       ? rule.n8nTriggerNode
       : rule.n8nNode;
 
+  const flags = Array.from(flagSet);
+  const effort = computeStepEffort(step, rule.id, rule.parity, flags);
+
   return {
     workflowId,
     workflowName,
@@ -143,7 +193,9 @@ export function evaluateStepFinding(
     matchedConnectorName: rule.name,
     n8nEquivalent,
     parity: rule.parity,
-    flags: Array.from(flagSet),
+    flags,
+    effortHours: effort.effortHours,
+    effortFactors: effort.effortFactors,
     notes: rule.notes,
     mitigation: rule.mitigation,
   };

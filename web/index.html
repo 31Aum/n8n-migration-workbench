@@ -1,162 +1,310 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="dark">
+<html lang="en" data-theme="light">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>n8n Migration Workbench — Zero-Trust Zapier & Make Diagnostic</title>
-  <meta name="description" content="100% local, zero-trust Zapier & Make.com to n8n migration diagnostic, OAuth-gap scanner, and honest 3-way TCO calculator." />
+  <title>n8n-migration-workbench v1.1 — Local Zapier &amp; Make Parity, Effort &amp; TCO</title>
+  <meta name="description" content="100% local, zero-network Zapier & Make.com to n8n migration diagnostic, OAuth-gap scanner, effort/payback estimator, and December 2026 3-way TCO calculator." />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-  <div class="app-shell">
-    <header class="topbar">
-      <div class="brand">
-        <span class="brand-mark">n8n</span>
-        <div>
-          <h1>Migration &amp; Parity Workbench</h1>
-          <p class="subtitle">Zero-Trust Zapier / Make Diagnostic, OAuth-Gap &amp; 3-Way TCO Analyzer</p>
-        </div>
+  <header class="topbar" role="banner">
+    <div class="topbar-left">
+      <div class="wordmark">
+        <span class="wordmark-name">n8n-migration-workbench</span>
+        <span class="version-tag">v1.1</span>
       </div>
-      <div class="topbar-actions">
-        <span class="trust-pill" title="Runs 100% in your browser. Zero network requests, zero tracking, zero credentials.">
-          100% Local &bull; Zero Network Calls
-        </span>
-        <button id="themeToggle" class="btn btn-ghost" type="button" aria-label="Toggle color theme">
-          Light Mode
-        </button>
-      </div>
-    </header>
+      <span class="trust-badge" title="All parsing, parity rules, SVG charts, and TCO calculations execute locally in browser memory. Zero external requests.">
+        <svg class="icon-lock" width="12" height="12" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+          <path d="M4.5 7V5a3.5 3.5 0 1 1 7 0v2M3.5 7h9a1 1 0 0 1 1 1v5.5a1 1 0 0 1-1 1h-9a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1Z" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span>LOCAL-ONLY &middot; 0 BYTES SENT</span>
+      </span>
+    </div>
 
-    <main class="main-grid">
-      <section class="card input-panel">
-        <div class="card-header">
-          <h2>1. Drop Export or Paste Steps</h2>
-          <div class="sample-buttons">
-            <button type="button" class="btn btn-sm" id="loadSampleZapier">Sample: Zapier JSON</button>
-            <button type="button" class="btn btn-sm" id="loadSampleMake">Sample: Make Blueprint</button>
-            <button type="button" class="btn btn-sm" id="loadSampleText">Sample: Pasted Steps</button>
+    <div class="topbar-actions">
+      <button id="printPdfBtn" class="btn btn-secondary" type="button">Print / PDF</button>
+      <button id="copyBriefBtn" class="btn btn-primary" type="button">Copy Brief</button>
+      <a href="#agency-kit" class="kit-anchor">Hardening Kit &middot; $99</a>
+      <button id="themeToggle" class="btn btn-ghost" type="button" aria-label="Toggle dark mode">Dark</button>
+    </div>
+  </header>
+
+  <div class="workbench">
+    <aside class="left-rail" aria-label="Workflow source and TCO parameters">
+      <section class="rail-section">
+        <div class="rail-heading">
+          <h2>Workflow source</h2>
+          <button id="toggleSourceEditorBtn" class="btn-link" type="button" aria-expanded="false" aria-controls="sourceEditorWrap">
+            Paste / edit text
+          </button>
+        </div>
+
+        <div id="dropZone" class="drop-strip" tabindex="0" role="button" aria-label="Drop Zapier JSON, Make Blueprint JSON, or step list file">
+          <div class="drop-strip-main">
+            <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <path d="M8 10.5V2.5M8 2.5L4.75 5.75M8 2.5l3.25 3.25M2.5 11.5v1a1 1 0 0 0 1 1h9a1 1 0 0 0 1-1v-1" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <span>Drop <code>.json</code> or <code>.txt</code> export</span>
           </div>
-        </div>
-
-        <div id="dropZone" class="drop-zone" tabindex="0" role="button" aria-label="Drop Zapier or Make JSON file here">
-          <p class="drop-title">Drag &amp; drop a <code>.json</code> or <code>.txt</code> export here</p>
-          <p class="drop-sub">or <label for="fileInput" class="file-link">browse local file</label> (never leaves your browser)</p>
+          <label for="fileInput" class="browse-trigger">Browse file</label>
           <input id="fileInput" type="file" accept=".json,.txt,application/json,text/plain" hidden />
         </div>
 
-        <label class="field-label" for="workflowInput">
-          Or paste Zapier JSON, Make Blueprint JSON, or a plain step list (<code>1. Typeform - New Entry</code>):
-        </label>
-        <textarea
-          id="workflowInput"
-          rows="8"
-          spellcheck="false"
-          placeholder="1. Typeform - New Form Entry&#10;2. Filter - Qualified Lead&#10;3. HubSpot - Create or Update Contact&#10;4. Stripe - Create Invoice&#10;5. Slack - Send Channel Message"
-        ></textarea>
+        <div class="preset-row" role="group" aria-label="Sample workflow presets">
+          <button type="button" class="preset-btn is-active" id="loadSampleZapier" data-sample="zapier">Zapier Lead-to-Billing</button>
+          <button type="button" class="preset-btn" id="loadSampleMake" data-sample="make">Make E-Commerce Sync</button>
+          <button type="button" class="preset-btn" id="loadSampleText" data-sample="text">Pasted Steps</button>
+        </div>
 
-        <div class="controls-grid">
-          <div class="control-item">
-            <div class="control-label-row">
-              <label for="runsSlider">Monthly Workflow Runs</label>
-              <strong id="runsValue">2,500</strong>
-            </div>
-            <input id="runsSlider" type="range" min="100" max="100000" step="100" value="2500" />
-            <div class="range-ticks">
-              <span>100</span>
-              <span>25k</span>
-              <span>50k</span>
-              <span>100k</span>
-            </div>
+        <div id="sourceEditorWrap" class="source-editor-wrap hidden">
+          <label class="field-label" for="workflowInput">
+            Raw Zapier JSON, Make Blueprint JSON, or numbered steps
+          </label>
+          <textarea
+            id="workflowInput"
+            rows="7"
+            spellcheck="false"
+            placeholder="1. Typeform - New Form Entry&#10;2. Filter - Qualified Lead&#10;3. HubSpot - Create or Update Contact&#10;4. Stripe - Create Invoice"
+          ></textarea>
+        </div>
+
+        <div id="parseReceipt" class="parse-receipt" aria-live="polite"></div>
+        <div id="errorBanner" class="error-banner hidden" role="alert"></div>
+      </section>
+
+      <section class="rail-section">
+        <div class="rail-heading">
+          <h2>Workload &amp; TCO assumptions</h2>
+        </div>
+
+        <div class="control-block">
+          <div class="control-row-top">
+            <label for="runsSlider">Monthly workflow runs</label>
+            <input id="runsNumber" class="num-inline" type="number" min="100" max="100000" step="100" value="2500" aria-label="Monthly workflow runs exact number" />
           </div>
-
-          <div class="control-item">
-            <label class="field-label" for="vpsCostInput">BYOC VPS Cost ($/mo)</label>
-            <input id="vpsCostInput" type="number" min="0" max="500" step="1" value="8" />
-          </div>
-
-          <div class="control-item checkbox-wrap">
-            <label class="checkbox-label">
-              <input id="complianceToggle" type="checkbox" />
-              <span>Strict Compliance / Data Residency Need (favors BYOC)</span>
-            </label>
+          <input id="runsSlider" type="range" min="100" max="100000" step="100" value="2500" />
+          <div class="range-ticks">
+            <span>100</span>
+            <span>25k</span>
+            <span>50k</span>
+            <span>100k</span>
           </div>
         </div>
 
-        <div class="action-row">
-          <button id="analyzeBtn" class="btn btn-primary" type="button">Analyze Offline</button>
-          <span id="errorBanner" class="error-text" role="alert"></span>
+        <div class="control-two-col">
+          <div class="control-block">
+            <label class="field-label" for="vpsCostInput">BYOC VPS ($/mo)</label>
+            <input id="vpsCostInput" type="number" min="0" max="1000" step="1" value="8" />
+          </div>
+          <div class="control-block">
+            <label class="field-label" for="agencyRateInput">Agency rate ($/hr)</label>
+            <input id="agencyRateInput" type="number" min="10" max="1000" step="5" value="100" />
+          </div>
+        </div>
+
+        <div class="toggle-row">
+          <label class="toggle-label" for="complianceToggle">
+            <span class="toggle-copy">
+              <strong>Compliance / data residency</strong>
+              <small>Forces Self-Hosted BYOC in client VPC</small>
+            </span>
+            <span class="switch-wrap">
+              <input id="complianceToggle" type="checkbox" />
+              <span class="switch-track" aria-hidden="true"></span>
+            </span>
+          </label>
         </div>
       </section>
 
-      <section id="resultsSection" class="results-stack hidden">
-        <div class="kpi-grid" id="kpiGrid"></div>
-
-        <div class="card">
-          <div class="card-header">
-            <h2>2. Honest 3-Way TCO &amp; Hosting Recommendation</h2>
-          </div>
-          <div id="tcoRecommendation" class="recommendation-banner"></div>
-          <div class="table-wrap">
-            <table class="data-table" id="tcoTable">
-              <thead>
-                <tr>
-                  <th>Platform</th>
-                  <th>Plan / Tier</th>
-                  <th>Billable Units</th>
-                  <th>Infra / Plan</th>
-                  <th>Ops Overhead</th>
-                  <th>Monthly Total</th>
-                  <th>12-Month TCO</th>
-                </tr>
-              </thead>
-              <tbody></tbody>
-            </table>
-          </div>
-        </div>
-
-        <div class="card">
-          <div class="card-header">
-            <h2>3. Connector Parity, OAuth-Gap &amp; Risk Findings</h2>
-            <div class="export-actions">
-              <button id="copyMdBtn" class="btn btn-sm" type="button">Copy Markdown</button>
-              <button id="downloadMdBtn" class="btn btn-sm" type="button">Download .md</button>
-              <button id="downloadJsonBtn" class="btn btn-sm" type="button">Download .json</button>
+      <section class="rail-section">
+        <details class="whitelabel-details">
+          <summary>White-label report header <span class="muted-tag">optional</span></summary>
+          <div class="whitelabel-fields">
+            <div class="control-block">
+              <label class="field-label" for="preparedByInput">Prepared by (Agency name)</label>
+              <input id="preparedByInput" type="text" placeholder="Acme Automation Ops" />
+            </div>
+            <div class="control-block">
+              <label class="field-label" for="preparedForInput">Prepared for (Client name)</label>
+              <input id="preparedForInput" type="text" placeholder="Northwind Commerce" />
             </div>
           </div>
-          <div class="table-wrap">
-            <table class="data-table" id="findingsTable">
-              <thead>
-                <tr>
-                  <th>#</th>
-                  <th>Step</th>
-                  <th>n8n Equivalent</th>
-                  <th>Parity</th>
-                  <th>Risk Flags</th>
-                  <th>Mitigation</th>
-                </tr>
-              </thead>
-              <tbody></tbody>
-            </table>
+        </details>
+      </section>
+    </aside>
+
+    <main class="workspace" id="workspaceMain">
+      <!-- White-Label Print & Dossier Header (shown on print or when agency/client names set) -->
+      <section id="dossierHeader" class="dossier-header hidden">
+        <div>
+          <p class="dossier-kicker">Migration Readiness &amp; 3-Way TCO Dossier</p>
+          <h1 id="dossierTitle">Workflow Migration Assessment</h1>
+        </div>
+        <div class="dossier-meta">
+          <div id="dossierPreparedBy"></div>
+          <div id="dossierPreparedFor"></div>
+          <div id="dossierDate"></div>
+        </div>
+      </section>
+
+      <!-- Executive KPI Strip: single 1px-bordered 4-column hairline bar -->
+      <section class="kpi-strip" id="kpiStrip" aria-label="Executive metrics"></section>
+
+      <!-- Underline View Tabs + Export Actions -->
+      <div class="tabs-bar">
+        <nav class="tab-list" role="tablist" aria-label="Diagnostic views">
+          <button class="tab-btn is-active" role="tab" aria-selected="true" aria-controls="panel-parity" id="tab-parity" data-tab="parity" type="button">
+            Parity &amp; Flow
+          </button>
+          <button class="tab-btn" role="tab" aria-selected="false" aria-controls="panel-tco" id="tab-tco" data-tab="tco" type="button">
+            3-Way TCO &amp; Breakeven
+          </button>
+          <button class="tab-btn" role="tab" aria-selected="false" aria-controls="panel-checklist" id="tab-checklist" data-tab="checklist" type="button">
+            Cutover Checklist <span class="tab-count" id="checklistCount">0</span>
+          </button>
+        </nav>
+        <div class="export-group">
+          <button id="downloadMdBtn" class="btn btn-sm" type="button">Export .md</button>
+          <button id="downloadJsonBtn" class="btn btn-sm" type="button">Export .json</button>
+        </div>
+      </div>
+
+      <!-- Panel 1: Parity & Flow -->
+      <section class="tab-panel is-active" id="panel-parity" role="tabpanel" aria-labelledby="tab-parity">
+        <div class="panel-header">
+          <div>
+            <h2>Step-by-step parity mapper</h2>
+            <p class="panel-sub" id="workflowTitleMeta"></p>
+          </div>
+          <div class="legend-inline" aria-label="Node parity legend">
+            <span class="legend-item"><i class="dot dot-ok"></i>Direct match</span>
+            <span class="legend-item"><i class="dot dot-warn"></i>OAuth / refactor</span>
+            <span class="legend-item"><i class="dot dot-danger"></i>HTTP fallback</span>
           </div>
         </div>
 
-        <aside class="card cta-card">
+        <div class="svg-scroll-frame" id="flowMapperWrap" aria-label="Workflow to n8n node flow diagram"></div>
+
+        <div id="contextualCallout" class="contextual-callout hidden"></div>
+
+        <div class="section-subhead">
+          <h3>Step findings &amp; remediation</h3>
+          <span class="muted-note">Click any row to inspect implementation notes &amp; effort weights</span>
+        </div>
+
+        <div class="table-wrap">
+          <table class="hairline-table" id="findingsTable">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Source Step</th>
+                <th>n8n Equivalent</th>
+                <th>Parity</th>
+                <th>Effort</th>
+                <th>Risk Flags</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Panel 2: 3-Way TCO & Breakeven -->
+      <section class="tab-panel" id="panel-tco" role="tabpanel" aria-labelledby="tab-tco">
+        <div class="panel-header">
           <div>
-            <h3>Need Production Cutover Proof &amp; SUL-Safe BYOC Hardening?</h3>
-            <p>
-              The <strong>Agency Parity &amp; Hardening Kit</strong> ($99 Founding Agency License via Dodo Payments / Gumroad)
-              adds the Postgres Idempotency + Dead-Letter Replay SQL, Queue Mode Caddy/Docker stack,
-              <code>safe-upgrade.sh</code> rollback gate, and Shadow-Traffic Webhook Parity Verifier CLI.
-            </p>
+            <h2>December 2026 3-way TCO &amp; 12-month breakeven</h2>
+            <p class="panel-sub">Annual-equivalent tiers. Zapier Triggers/Filters/Paths/Formatter = 0 tasks; Make Routers/Error Handlers = 0 credits; n8n Cloud self-serve ceiling = 50k execs/mo.</p>
           </div>
-          <a class="btn btn-primary" href="#agency-kit" id="ctaLink">View Agency Hardening Kit &rarr;</a>
-        </aside>
+        </div>
+
+        <div id="tcoRecommendation" class="rec-callout"></div>
+
+        <div class="tco-visual-grid">
+          <div class="visual-box">
+            <h3>Monthly cost comparison</h3>
+            <div id="tcoBars" class="tco-bars"></div>
+          </div>
+          <div class="visual-box">
+            <h3>12-month cumulative spend &amp; breakeven</h3>
+            <div id="breakevenChartWrap" class="breakeven-wrap"></div>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table class="hairline-table" id="tcoTable">
+            <thead>
+              <tr>
+                <th>Platform</th>
+                <th>Plan / Tier</th>
+                <th class="num">Billable Units</th>
+                <th class="num">Plan / Infra</th>
+                <th class="num">Ops Buffer</th>
+                <th class="num">Monthly Total</th>
+                <th class="num">12-Month TCO</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Panel 3: Cutover Checklist -->
+      <section class="tab-panel" id="panel-checklist" role="tabpanel" aria-labelledby="tab-checklist">
+        <div class="panel-header">
+          <div>
+            <h2>Cutover &amp; webhook verification checklist</h2>
+            <p class="panel-sub">Generated from parsed risk flags across OAuth, TLS webhooks, item-array stream semantics, and idempotency/429 backoff.</p>
+          </div>
+          <div class="checklist-progress" id="checklistProgress"></div>
+        </div>
+
+        <div id="checklistContainer" class="checklist-list"></div>
+      </section>
+
+      <!-- Bottom README-style Kit Manifest Card -->
+      <section class="kit-manifest" id="agency-kit" aria-label="Agency Parity & Hardening Kit">
+        <div class="kit-manifest-top">
+          <div>
+            <p class="kit-kicker">BYOC Production Deployment Pack</p>
+            <h2>Agency Parity &amp; Hardening Kit</h2>
+            <p class="kit-payback-line" id="kitPaybackLine"></p>
+          </div>
+          <div class="kit-actions">
+            <a class="btn btn-secondary" href="https://github.com/31Aum/n8n-migration-workbench" target="_blank" rel="noopener noreferrer">Free CLI on GitHub</a>
+            <a class="btn btn-primary" href="#agency-kit" id="kitCheckoutBtn" data-checkout-placeholder="true">Get Hardening Kit &middot; $99</a>
+          </div>
+        </div>
+
+        <div class="manifest-grid">
+          <div class="manifest-item">
+            <code>profiles/queue-mode/compose.yaml</code>
+            <span>Caddy auto-TLS, Postgres 18, Redis 7, external task runners for &ge;4 GB VPS</span>
+          </div>
+          <div class="manifest-item">
+            <code>profiles/single-postgres/compose.yaml</code>
+            <span>SUL-safe single-tenant stack tuned for $5–$8/mo 1–2 GB RAM hosts</span>
+          </div>
+          <div class="manifest-item">
+            <code>sql/001-init-ops.sql</code>
+            <span>Postgres <code>ops.webhook_idempotency</code> &amp; <code>ops.dead_letter_queue</code> schema</span>
+          </div>
+          <div class="manifest-item">
+            <code>workflows/dlq-error-handler.json</code>
+            <span>Drop-in Error Workflow + <code>dlq-replay.json</code> for failed execution recovery</span>
+          </div>
+          <div class="manifest-item">
+            <code>scripts/harden-ubuntu.sh</code>
+            <span>UFW firewall (22/80/443 only), Fail2Ban, unprivileged Docker setup</span>
+          </div>
+          <div class="manifest-item">
+            <code>scripts/backup-restic.sh</code>
+            <span>Automated encrypted Postgres dumps + <code>preflight-check.sh</code> smoke gate</span>
+          </div>
+        </div>
       </section>
     </main>
-
-    <footer class="footer">
-      <span>n8n Migration &amp; Parity Workbench &bull; MIT Open Source &bull; Zero telemetry, zero external requests.</span>
-    </footer>
   </div>
 
   <script src="app.js"></script>
