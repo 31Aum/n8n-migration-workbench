@@ -26,8 +26,14 @@ function inferZapierRole(
   actionRaw: string,
   typeOf?: string
 ): StepRole {
-  const combined = `${appRaw} ${actionRaw} ${typeOf ?? ""}`.toLowerCase();
-  if (index === 0 || combined.includes("read") || combined.includes("trigger")) {
+  const typeLower = (typeOf ?? "").trim().toLowerCase();
+  const combined = `${appRaw} ${actionRaw}`.toLowerCase();
+  if (
+    index === 0 ||
+    typeLower === "read" ||
+    typeLower === "trigger" ||
+    /\btrigger\b/.test(combined)
+  ) {
     return "trigger";
   }
   if (combined.includes("filter")) {

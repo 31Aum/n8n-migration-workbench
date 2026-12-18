@@ -106,8 +106,9 @@
   }
 
   function inferRole(idx, appRaw, actionRaw, typeOf) {
-    const c = (appRaw + " " + actionRaw + " " + (typeOf || "")).toLowerCase();
-    if (idx === 0 || c.includes("read") || c.includes("trigger") || c.includes("watch") || c.includes("customwebhook")) return "trigger";
+    const typeLower = String(typeOf || "").trim().toLowerCase();
+    const c = (appRaw + " " + actionRaw + " " + typeLower).toLowerCase();
+    if (idx === 0 || typeLower === "read" || typeLower === "trigger" || /\btrigger\b/.test(c) || c.includes("watch") || c.includes("customwebhook")) return "trigger";
     if (c.includes("filter")) return "filter";
     if (c.includes("router") || c.includes("path") || c.includes("branch")) return "router";
     if (c.includes("loop") || c.includes("feeder") || c.includes("iterator") || c.includes("aggregator")) return "loop";

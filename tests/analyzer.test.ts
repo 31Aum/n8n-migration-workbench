@@ -35,6 +35,7 @@ test("parseZapierJson parses multi-step Zapier export and counts billable steps"
   const billableCount = workflows[0].steps.filter((s) => s.isBillableTask).length;
   // Trigger (Typeform) and Filter are non-billable; 6 remaining steps are billable
   assert.equal(billableCount, 6);
+  assert.equal(workflows[0].steps[5].role, "action");
 });
 
 test("parseMakeBlueprint flattens nested router branches and counts loops", () => {
