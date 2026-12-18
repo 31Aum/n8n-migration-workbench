@@ -1,0 +1,34 @@
+{
+  "name": "n8n-migration-workbench",
+  "version": "0.1.0",
+  "description": "Zero-trust, 100%-local Zapier & Make.com migration diagnostic, OAuth-gap scanner, and honest 3-way TCO analyzer for n8n.",
+  "type": "module",
+  "main": "dist/src/analyzer/index.js",
+  "types": "dist/src/analyzer/index.d.ts",
+  "bin": {
+    "n8n-migrate-check": "dist/src/cli.js"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "node --test dist/tests/*.test.js",
+    "cli": "node dist/src/cli.js"
+  },
+  "keywords": [
+    "n8n",
+    "zapier",
+    "make",
+    "integromat",
+    "migration",
+    "tco",
+    "oauth",
+    "zero-trust"
+  ],
+  "license": "MIT",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "typescript": "^5.7.2"
+  }
+}

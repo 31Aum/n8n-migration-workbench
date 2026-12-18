@@ -1,0 +1,260 @@
+{
+  "version": "1.0.0",
+  "updatedAt": "2026-12-18",
+  "description": "Deterministic connector parity, OAuth-gap, rate-limit, pagination, and idempotency ruleset for Zapier & Make.com -> n8n migrations.",
+  "riskDefinitions": {
+    "oauth_review_gate": {
+      "severity": "high",
+      "label": "OAuth Review Gate",
+      "summary": "Self-hosted or custom OAuth apps require vendor app verification (e.g., Google restricted scopes CASA assessment, Meta App Review, Salesforce Connected App) before production external use."
+    },
+    "polling_only_trap": {
+      "severity": "medium",
+      "label": "Polling-Only Trap",
+      "summary": "Trigger polls an API on a schedule rather than receiving instant webhooks; increases latency, API quota burn, and duplicate-item risk without cursor/dedup state."
+    },
+    "pagination_risk": {
+      "severity": "medium",
+      "label": "Pagination Risk",
+      "summary": "Search/list operations return capped pages (typically 50-100 records); requires explicit n8n HTTP Request pagination or Split In Batches to avoid silent data truncation."
+    },
+    "rate_limit_429_risk": {
+      "severity": "medium",
+      "label": "429 Rate-Limit Risk",
+      "summary": "Target API enforces strict burst/concurrency limits; enable n8n Retry On Fail with exponential backoff + Batching/Wait nodes."
+    },
+    "http_fallback_required": {
+      "severity": "medium",
+      "label": "HTTP Fallback Required",
+      "summary": "Native n8n node lacks this specific trigger/action or custom endpoint; implement via n8n HTTP Request node with custom auth/headers."
+    },
+    "idempotency_required": {
+      "severity": "high",
+      "label": "Idempotency Required",
+      "summary": "Mutates financial, billing, or CRM system-of-record state; retries or duplicate webhook deliveries can cause double charges or duplicate records without an upstream idempotency key."
+    }
+  },
+  "connectors": [
+    {
+      "id": "slack",
+      "name": "Slack",
+      "aliases": ["slack", "slack:action", "slack:watch"],
+      "n8nNode": "n8n-nodes-base.slack",
+      "n8nTriggerNode": "n8n-nodes-base.slackTrigger",
+      "parity": "full",
+      "defaultFlags": ["rate_limit_429_risk"],
+      "triggerFlags": ["oauth_review_gate"],
+      "actionFlags": ["rate_limit_429_risk"],
+      "notes": "Slack tier-1/tier-2 Web API methods enforce ~1 req/sec per channel. For Socket Mode / Events API triggers on self-hosted n8n, ensure public HTTPS webhook URL (Caddy/TLS) is reachable.",
+      "mitigation": "Enable Retry On Fail (wait 1000ms+, max 3 tries) on Slack nodes; use Block Kit JSON carefully and batch high-volume notifications."
+    },
+    {
+      "id": "gmail",
+      "name": "Gmail",
+      "aliases": ["gmail", "google-email", "googlemail"],
+      "n8nNode": "n8n-nodes-base.gmail",
+      "n8nTriggerNode": "n8n-nodes-base.gmailTrigger",
+      "parity": "full",
+      "defaultFlags": ["oauth_review_gate", "polling_only_trap"],
+      "triggerFlags": ["oauth_review_gate", "polling_only_trap"],
+      "actionFlags": ["oauth_review_gate", "rate_limit_429_risk"],
+      "notes": "Gmail scopes (gmail.readonly, gmail.send, gmail.modify) are Google Restricted Scopes. External/multi-user OAuth apps require Google verification + CASA Tier 2/3 security audit unless kept in Internal Google Workspace mode.",
+      "mitigation": "Use Google Workspace 'Internal' OAuth app type for single-org deployments, or n8n Cloud managed OAuth; avoid external multi-tenant OAuth without CASA."
+    },
+    {
+      "id": "google-sheets",
+      "name": "Google Sheets",
+      "aliases": ["google-sheets", "googlesheets", "google_sheets", "sheets"],
+      "n8nNode": "n8n-nodes-base.googleSheets",
+      "n8nTriggerNode": "n8n-nodes-base.googleSheetsTrigger",
+      "parity": "full",
+      "defaultFlags": ["rate_limit_429_risk", "polling_only_trap"],
+      "triggerFlags": ["polling_only_trap", "oauth_review_gate"],
+      "actionFlags": ["rate_limit_429_risk", "pagination_risk"],
+      "notes": "Google Sheets API allows 60 read/write requests per minute per user. Loops writing 1 row per item will trigger 429 Quota Exceeded.",
+      "mitigation": "Batch rows before appending/updating, use Service Account credentials where possible to bypass interactive OAuth expiry, and add a Wait node inside large loops."
+    },
+    {
+      "id": "hubspot",
+      "name": "HubSpot",
+      "aliases": ["hubspot", "hubspotcrm"],
+      "n8nNode": "n8n-nodes-base.hubspot",
+      "n8nTriggerNode": "n8n-nodes-base.hubspotTrigger",
+      "parity": "partial",
+      "defaultFlags": ["rate_limit_429_risk", "idempotency_required"],
+      "triggerFlags": ["polling_only_trap", "oauth_review_gate"],
+      "actionFlags": ["rate_limit_429_risk", "idempotency_required", "pagination_risk"],
+      "notes": "HubSpot enforces 100 requests per 10 seconds (OAuth) / burst limits, and HubSpot Trigger in n8n requires a Developer App for webhook subscriptions or falls back to polling.",
+      "mitigation": "Use HubSpot Private App token for internal single-portal workflows; upsert by email/external ID to preserve idempotency; use HTTP Request for custom v3 batch/search endpoints."
+    },
+    {
+      "id": "salesforce",
+      "name": "Salesforce",
+      "aliases": ["salesforce", "sfdc"],
+      "n8nNode": "n8n-nodes-base.salesforce",
+      "n8nTriggerNode": "n8n-nodes-base.salesforceTrigger",
+      "parity": "partial",
+      "defaultFlags": ["oauth_review_gate", "idempotency_required", "pagination_risk"],
+      "triggerFlags": ["polling_only_trap", "oauth_review_gate"],
+      "actionFlags": ["idempotency_required", "pagination_risk", "rate_limit_429_risk"],
+      "notes": "Salesforce requires Connected App OAuth setup and enforces daily API call limits plus SOQL query pagination (nextRecordsUrl). Native trigger is polling-based unless paired with Outbound Messages/Webhook.",
+      "mitigation": "Use Salesforce External ID upserts for idempotency, handle SOQL pagination for >2,000 records, and consider Salesforce Outbound Messages -> n8n Webhook for real-time triggers."
+    },
+    {
+      "id": "stripe",
+      "name": "Stripe",
+      "aliases": ["stripe"],
+      "n8nNode": "n8n-nodes-base.stripe",
+      "n8nTriggerNode": "n8n-nodes-base.stripeTrigger",
+      "parity": "full",
+      "defaultFlags": ["idempotency_required"],
+      "triggerFlags": ["idempotency_required"],
+      "actionFlags": ["idempotency_required", "rate_limit_429_risk", "pagination_risk"],
+      "notes": "Stripe webhooks can be delivered more than once and out of order. Mutating calls (charges, refunds, invoices, subscriptions) without Idempotency-Key risk double billing.",
+      "mitigation": "Verify Stripe webhook signatures, deduplicate on event.id (Postgres ops.webhook_idempotency or Remove Duplicates node), and pass Idempotency-Key on HTTP Request mutations."
+    },
+    {
+      "id": "airtable",
+      "name": "Airtable",
+      "aliases": ["airtable"],
+      "n8nNode": "n8n-nodes-base.airtable",
+      "n8nTriggerNode": "n8n-nodes-base.airtableTrigger",
+      "parity": "full",
+      "defaultFlags": ["rate_limit_429_risk", "pagination_risk"],
+      "triggerFlags": ["polling_only_trap"],
+      "actionFlags": ["rate_limit_429_risk", "pagination_risk", "idempotency_required"],
+      "notes": "Airtable strictly limits API calls to 5 requests/second per base. Native Airtable Trigger polls via Last Modified Time field.",
+      "mitigation": "Use Personal Access Tokens (PAT), enable n8n batching (up to 10 records per request) + Wait 250ms between batches, and use Airtable Automations -> n8n Webhook for instant triggers."
+    },
+    {
+      "id": "notion",
+      "name": "Notion",
+      "aliases": ["notion"],
+      "n8nNode": "n8n-nodes-base.notion",
+      "n8nTriggerNode": "n8n-nodes-base.notionTrigger",
+      "parity": "partial",
+      "defaultFlags": ["rate_limit_429_risk", "polling_only_trap"],
+      "triggerFlags": ["polling_only_trap"],
+      "actionFlags": ["rate_limit_429_risk", "pagination_risk"],
+      "notes": "Notion averages 3 requests/second and has no native push webhooks in most plans (polling-only trigger). Deeply nested blocks often require raw Notion API calls.",
+      "mitigation": "Add Retry On Fail (backoff >= 1000ms), paginate database queries using start_cursor, and use HTTP Request for unsupported block/comment endpoints."
+    },
+    {
+      "id": "typeform",
+      "name": "Typeform",
+      "aliases": ["typeform"],
+      "n8nNode": "n8n-nodes-base.httpRequest",
+      "n8nTriggerNode": "n8n-nodes-base.typeformTrigger",
+      "parity": "full",
+      "defaultFlags": [],
+      "triggerFlags": [],
+      "actionFlags": ["http_fallback_required", "pagination_risk"],
+      "notes": "Typeform Trigger uses instant webhooks cleanly. However, reading/updating forms or fetching historical responses requires HTTP Request fallback.",
+      "mitigation": "Verify Typeform-Signature header on webhook payloads and deduplicate on form_response.token."
+    },
+    {
+      "id": "calendly",
+      "name": "Calendly",
+      "aliases": ["calendly"],
+      "n8nNode": "n8n-nodes-base.httpRequest",
+      "n8nTriggerNode": "n8n-nodes-base.calendlyTrigger",
+      "parity": "partial",
+      "defaultFlags": ["http_fallback_required"],
+      "triggerFlags": ["oauth_review_gate"],
+      "actionFlags": ["http_fallback_required", "pagination_risk"],
+      "notes": "Calendly Trigger supports instant webhooks on paid Calendly plans, but n8n lacks a full action node for canceling/rescheduling or querying invitees.",
+      "mitigation": "Use Calendly Trigger for invitee.created/canceled events and HTTP Request node with Calendly v2 Personal Access Token for follow-up lookups."
+    },
+    {
+      "id": "meta-lead-ads",
+      "name": "Meta Lead Ads",
+      "aliases": ["meta-lead-ads", "facebook-lead-ads", "facebookleadads", "meta_lead_ads", "facebook"],
+      "n8nNode": "n8n-nodes-base.facebookGraphApi",
+      "n8nTriggerNode": "n8n-nodes-base.facebookLeadAdsTrigger",
+      "parity": "partial",
+      "defaultFlags": ["oauth_review_gate", "http_fallback_required"],
+      "triggerFlags": ["oauth_review_gate"],
+      "actionFlags": ["oauth_review_gate", "http_fallback_required", "rate_limit_429_risk"],
+      "notes": "Meta Lead Ads requires a Meta Developer App, Business Verification, and App Review for leads_retrieval + pages_manage_ads permissions in Live mode.",
+      "mitigation": "Budget 1-3 weeks for Meta App Review before cutover, or bridge Meta Leads via a lightweight webhook forwarder until App Review passes."
+    },
+    {
+      "id": "shopify",
+      "name": "Shopify",
+      "aliases": ["shopify"],
+      "n8nNode": "n8n-nodes-base.shopify",
+      "n8nTriggerNode": "n8n-nodes-base.shopifyTrigger",
+      "parity": "full",
+      "defaultFlags": ["rate_limit_429_risk", "idempotency_required"],
+      "triggerFlags": ["idempotency_required"],
+      "actionFlags": ["rate_limit_429_risk", "pagination_risk", "idempotency_required"],
+      "notes": "Shopify enforces leaky-bucket rate limits (2 req/sec REST, GraphQL cost budget) and sends duplicate webhook deliveries; orders/inventory writes need idempotency.",
+      "mitigation": "Deduplicate webhooks on X-Shopify-Webhook-Id, verify X-Shopify-Hmac-Sha256, and use HTTP Request for newer GraphQL Admin API queries."
+    },
+    {
+      "id": "webhooks",
+      "name": "Webhooks",
+      "aliases": ["webhook", "webhooks", "gateway", "customwebhook", "catch-hook", "webhooks-by-zapier"],
+      "n8nNode": "n8n-nodes-base.respondToWebhook",
+      "n8nTriggerNode": "n8n-nodes-base.webhook",
+      "parity": "full",
+      "defaultFlags": ["idempotency_required"],
+      "triggerFlags": ["idempotency_required"],
+      "actionFlags": [],
+      "notes": "n8n Webhook node handles instant HTTP intake, but Respond to Webhook requires responseMode='responseNode' and raw-body HMAC verification for signed payloads.",
+      "mitigation": "Always authenticate inbound webhooks (Header Auth or HMAC signature), return 200/202 quickly, and deduplicate on upstream event/webhook ID."
+    },
+    {
+      "id": "http",
+      "name": "HTTP Request",
+      "aliases": ["http", "http-request", "api-request", "util:http", "webhooks-custom-request"],
+      "n8nNode": "n8n-nodes-base.httpRequest",
+      "n8nTriggerNode": "n8n-nodes-base.webhook",
+      "parity": "full",
+      "defaultFlags": ["pagination_risk", "rate_limit_429_risk"],
+      "triggerFlags": [],
+      "actionFlags": ["pagination_risk", "rate_limit_429_risk"],
+      "notes": "Direct HTTP calls in Zapier/Make often hide pagination or retry defaults. In n8n, configure Pagination options and Retry On Fail explicitly.",
+      "mitigation": "Configure n8n HTTP Request built-in Pagination (offset/cursor/nextURL), set timeout <= 30s, and enable Retry On Fail for 429/5xx."
+    },
+    {
+      "id": "filter-paths",
+      "name": "Filter / Paths / Router",
+      "aliases": ["filter", "paths", "router", "basicrouter", "switch", "if", "branch"],
+      "n8nNode": "n8n-nodes-base.if",
+      "n8nTriggerNode": null,
+      "parity": "full",
+      "defaultFlags": [],
+      "triggerFlags": [],
+      "actionFlags": [],
+      "notes": "Zapier Filter/Paths and Make BasicRouter map to n8n Filter, IF, or Switch nodes. Switch nodes silently drop unmatched items unless fallbackOutput='extra' is set.",
+      "mitigation": "Use n8n Switch v3+ with named outputs and fallbackOutput='extra' wired to a log/NoOp branch; note Make filter conditions on routes must be converted to IF/Switch rules."
+    },
+    {
+      "id": "looping",
+      "name": "Looping / Iterator",
+      "aliases": ["loop", "looping", "looping-by-zapier", "iterator", "basicfeeder", "aggregator", "split"],
+      "n8nNode": "n8n-nodes-base.splitOut",
+      "n8nTriggerNode": null,
+      "parity": "full",
+      "defaultFlags": ["rate_limit_429_risk"],
+      "triggerFlags": [],
+      "actionFlags": ["rate_limit_429_risk"],
+      "notes": "Zapier Looping and Make Iterator multiply task/operation bills per item. n8n processes arrays natively as items (1 execution regardless of item count), eliminating loop task multipliers.",
+      "mitigation": "Replace explicit loops with n8n Split Out (for parallel item processing) or Loop Over Items (Split In Batches) + Wait node when calling rate-limited APIs."
+    },
+    {
+      "id": "delays",
+      "name": "Delay / Schedule / Sleep",
+      "aliases": ["delay", "delay-by-zapier", "sleep", "schedule", "schedule-by-zapier", "wait"],
+      "n8nNode": "n8n-nodes-base.wait",
+      "n8nTriggerNode": "n8n-nodes-base.scheduleTrigger",
+      "parity": "full",
+      "defaultFlags": [],
+      "triggerFlags": [],
+      "actionFlags": [],
+      "notes": "Long waits (>60s) in n8n persist execution state to Postgres/SQLite and resume later, freeing worker memory. Make Sleep is capped at 300s.",
+      "mitigation": "Use n8n Wait node (After Time Interval / At Specified Time) for delays; configure timezone explicitly on Schedule Trigger."
+    }
+  ]
+}

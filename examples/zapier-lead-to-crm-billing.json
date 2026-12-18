@@ -1,0 +1,66 @@
+{
+  "zaps": [
+    {
+      "id": "zap-lead-crm-billing-101",
+      "title": "Inbound Lead Qualification -> HubSpot -> Stripe Invoice -> Slack & Gmail",
+      "steps": [
+        {
+          "id": 1,
+          "type_of": "read",
+          "app": "typeform",
+          "action": "new_entry",
+          "title": "Typeform: New Form Entry"
+        },
+        {
+          "id": 2,
+          "type_of": "filter",
+          "app": "filter",
+          "action": "filter_continue",
+          "title": "Filter: Qualified Budget >= $5,000"
+        },
+        {
+          "id": 3,
+          "type_of": "write",
+          "app": "hubspot",
+          "action": "create_or_update_contact",
+          "title": "HubSpot: Create or Update Contact"
+        },
+        {
+          "id": 4,
+          "type_of": "write",
+          "app": "stripe",
+          "action": "create_invoice",
+          "title": "Stripe: Create Draft Invoice"
+        },
+        {
+          "id": 5,
+          "type_of": "write",
+          "app": "slack",
+          "action": "send_channel_message",
+          "title": "Slack: Notify #sales-deals"
+        },
+        {
+          "id": 6,
+          "type_of": "write",
+          "app": "google-sheets",
+          "action": "create_spreadsheet_row",
+          "title": "Google Sheets: Append Lead Row"
+        },
+        {
+          "id": 7,
+          "type_of": "write",
+          "app": "gmail",
+          "action": "send_email",
+          "title": "Gmail: Send Welcome Email"
+        },
+        {
+          "id": 8,
+          "type_of": "write",
+          "app": "delay",
+          "action": "delay_for",
+          "title": "Delay: Wait 1 Day for Follow-up"
+        }
+      ]
+    }
+  ]
+}

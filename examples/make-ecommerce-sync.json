@@ -1,0 +1,72 @@
+{
+  "name": "Shopify Order Sync -> Iterator -> Router -> Airtable / HTTP / Slack",
+  "flow": [
+    {
+      "id": 1,
+      "module": "shopify:watchOrders",
+      "metadata": {
+        "designer": {
+          "name": "Shopify: Watch New Paid Orders"
+        }
+      }
+    },
+    {
+      "id": 2,
+      "module": "builtin:BasicFeeder",
+      "metadata": {
+        "designer": {
+          "name": "Iterator: Split Line Items"
+        }
+      }
+    },
+    {
+      "id": 3,
+      "module": "builtin:BasicRouter",
+      "metadata": {
+        "designer": {
+          "name": "Router: VIP vs Standard Fulfillment"
+        }
+      },
+      "routes": [
+        {
+          "flow": [
+            {
+              "id": 4,
+              "module": "airtable:ActionCreateRecord",
+              "metadata": {
+                "designer": {
+                  "name": "Airtable: Log VIP Line Item"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "flow": [
+            {
+              "id": 5,
+              "module": "http:ActionSendData",
+              "metadata": {
+                "designer": {
+                  "name": "HTTP: Push to Legacy ERP"
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "module": "slack:ActionPostMessage",
+      "metadata": {
+        "designer": {
+          "name": "Slack: Post Fulfillment Summary"
+        }
+      }
+    }
+  ],
+  "metadata": {
+    "version": 1
+  }
+}

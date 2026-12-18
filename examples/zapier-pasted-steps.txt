@@ -1,0 +1,6 @@
+1. Meta Lead Ads - New Lead
+2. Filter - Exclude test and disposable emails
+3. Salesforce - Upsert Lead
+4. Delay - Wait 15 minutes
+5. Gmail - Send Intro Email
+6. Google Sheets - Append Lead Row
