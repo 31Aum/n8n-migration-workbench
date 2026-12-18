@@ -62,6 +62,8 @@ function isNonBillableZapierStep(
   const combined = `${appRaw} ${actionRaw}`.toLowerCase();
   return /\bformatter\b/.test(combined);
 }
+
+function extractAppString(node: RawZapierNode): string {
   if (typeof node.app === "string" && node.app.trim()) {
     return node.app.trim();
   }
