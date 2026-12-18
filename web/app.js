@@ -334,6 +334,34 @@
     });
   }
 
+  function formatHours(h) {
+    return Number(h).toFixed(1) + "h";
+  }
+
+  function getBaselineAnnualSavings(report) {
+    return report.effort.baselinePlatform === "make"
+      ? report.tco.annualSavingsVsMakeUsd
+      : report.tco.annualSavingsVsZapierUsd;
+  }
+
+  function niceAxisMax(rawMax) {
+    const safeMax = Math.max(100, rawMax);
+    const rawStep = safeMax / 4;
+    const mag = Math.pow(10, Math.floor(Math.log10(rawStep)));
+    const norm = rawStep / mag;
+    const mult = norm <= 1 ? 1 : norm <= 2 ? 2 : norm <= 2.5 ? 2.5 : norm <= 5 ? 5 : 10;
+    return mult * mag * 4;
+  }
+
+  function formatAxisDollar(val) {
+    if (val <= 0) return "$0";
+    if (val >= 1000) {
+      const k = val / 1000;
+      return "$" + (Number.isInteger(k) ? k : k.toFixed(1).replace(/\.0$/, "")) + "k";
+    }
+    return "$" + Math.round(val);
+  }
+
   function escapeHtml(str) {
     return String(str)
       .replace(/&/g, "&amp;")
@@ -726,7 +754,7 @@
         {
           key: "self_hosted_byoc",
           label: "Self-Hosted BYOC",
-          tier: `VPS $${vpsCost} + Backups $${backupUsd}`,
+          tier: `VPS $${vpsCost} + Backups $${backupUsd} + Ops $${byocOps}`,
           units: monthlyRuns.toLocaleString() + " execs/mo",
           infra: byocInfra,
           ops: byocOps,
@@ -761,7 +789,7 @@
         title: "1. OAuth Re-Authentication & App Review Gate",
         rationale: "Self-hosted or fresh n8n workspaces cannot inherit Zapier/Make vendor OAuth tokens and must pass restricted scope reviews (Google CASA, Meta leads_retrieval, Salesforce Connected App).",
         affectedSteps: labels(oauthSteps),
-        verificationStep: "Verify redirect URI matches WEBHOOK_URL/rest/oauth2-credential/callback, use Internal mode for single-org Gmail, and test token refresh.",
+        verificationStep: "Confirm redirect URI matches WEBHOOK_URL/rest/oauth2-credential/callback, use Internal mode for single-org Gmail, and test token refresh.",
         triggered: oauthSteps.length > 0
       },
       {
@@ -824,11 +852,14 @@
   function analyzeAndRender() {
     const t0 = performance.now();
     const errEl = document.getElementById("errorBanner");
+    const receiptEl = document.getElementById("parseReceipt");
+    const workspaceEl = document.getElementById("workspaceMain");
     errEl.textContent = "";
     errEl.classList.add("hidden");
 
     try {
-      const workflows = parseInput(document.getElementById("workflowInput").value);
+      const rawText = document.getElementById("workflowInput").value;
+      const workflows = parseInput(rawText);
       if (!workflows.length || workflows.every((w) => w.steps.length === 0)) {
         throw new Error("No workflow steps found in input.");
       }
@@ -904,10 +935,20 @@
         checklist
       };
 
+      receiptEl.classList.remove("is-error");
+      workspaceEl.classList.remove("is-stale");
       renderAll(lastReport);
     } catch (err) {
+      const isEmpty = !document.getElementById("workflowInput").value.trim();
       errEl.textContent = err instanceof Error ? err.message : String(err);
       errEl.classList.remove("hidden");
+      receiptEl.textContent = isEmpty
+        ? "Input empty — awaiting workflow source"
+        : "Parse error — dossier below is stale";
+      receiptEl.classList.add("is-error");
+      if (lastReport) {
+        workspaceEl.classList.add("is-stale");
+      }
     }
   }
 
@@ -951,9 +992,7 @@
     const httpCount = report.findings.filter((f) => f.parity === "http_only").length;
     const total = Math.max(1, report.findings.length);
 
-    const baselineAnnual = report.effort.baselinePlatform === "make"
-      ? report.tco.annualSavingsVsMakeUsd
-      : report.tco.annualSavingsVsZapierUsd;
+    const baselineAnnual = getBaselineAnnualSavings(report);
     const baselineLabel = report.effort.baselinePlatform === "make" ? "Make.com" : "Zapier";
     const recName = report.tco.recommendedOption === "n8n_cloud" ? "n8n Cloud" : "Self-Hosted BYOC";
     const recEst = report.tco.estimates.find((e) => e.key === report.tco.recommendedOption);
@@ -986,20 +1025,15 @@
       </div>
       <div class="kpi-cell">
         <div class="kpi-label">Effort / Payback</div>
-        <div class="kpi-value">${report.effort.estimatedHours}h &middot; ${formatMoney(report.effort.estimatedMigrationCostUsd)}</div>
+        <div class="kpi-value">${formatHours(report.effort.estimatedHours)} &middot; ${formatMoney(report.effort.estimatedMigrationCostUsd)}</div>
         <div class="kpi-sub">${paybackStr} @ ${formatMoney(report.effort.agencyHourlyRateUsd)}/hr</div>
       </div>
     `;
   }
 
   function stepStatusKind(f) {
-    if (f.parity === "http_only" || f.flags.includes("http_fallback_required")) return "danger";
-    if (
-      f.parity === "partial" ||
-      f.flags.includes("oauth_review_gate") ||
-      f.role === "router" ||
-      f.role === "loop"
-    ) return "warn";
+    if (f.parity === "http_only" || f.parity === "http_fallback") return "danger";
+    if (f.parity === "partial") return "warn";
     return "ok";
   }
 
@@ -1028,8 +1062,9 @@
       const y = padY;
       const kind = stepStatusKind(f);
       const p = palette[kind];
-      const shortTitle = f.stepTitle.length > 21 ? f.stepTitle.slice(0, 20) + "…" : f.stepTitle;
-      const shortNode = f.n8nEquivalent.replace("n8n-nodes-base.", "");
+      const shortTitle = f.stepTitle.length > 20 ? f.stepTitle.slice(0, 19) + "…" : f.stepTitle;
+      const rawNode = f.n8nEquivalent.replace("n8n-nodes-base.", "");
+      const shortNode = rawNode.length > 18 ? rawNode.slice(0, 17) + "…" : rawNode;
 
       if (idx < nodes.length - 1) {
         const x1 = x + nodeW;
@@ -1041,11 +1076,12 @@
 
       parts.push(`
         <g class="flow-node-group" data-finding-idx="${idx}" tabindex="0" role="button" aria-label="Step ${f.stepIndex}: ${escapeHtml(f.stepTitle)}">
+          <title>${escapeHtml(f.stepTitle)} → ${escapeHtml(f.n8nEquivalent)}</title>
           <rect x="${x}" y="${y}" width="${nodeW}" height="${nodeH}" rx="6" fill="var(--bg-surface)" stroke="var(--border-strong)" stroke-width="1"/>
           <rect x="${x}" y="${y}" width="4" height="${nodeH}" rx="2" fill="${p.stroke}"/>
           <rect x="${x + 12}" y="${y + 8}" width="26" height="15" rx="3" fill="${p.fill}" stroke="${p.stroke}" stroke-width="0.75"/>
           <text x="${x + 25}" y="${y + 18.5}" text-anchor="middle" font-family="var(--font-mono)" font-size="9.5" font-weight="600" fill="${p.stroke}">#${f.stepIndex}</text>
-          <text x="${x + nodeW - 10}" y="${y + 18.5}" text-anchor="end" font-family="var(--font-mono)" font-size="9.5" fill="var(--text-muted)">${f.effortHours}h</text>
+          <text x="${x + nodeW - 10}" y="${y + 18.5}" text-anchor="end" font-family="var(--font-mono)" font-size="9.5" fill="var(--text-muted)">${formatHours(f.effortHours)}</text>
           <text x="${x + 12}" y="${y + 39}" font-family="var(--font-sans)" font-size="11.5" font-weight="600" fill="var(--text-primary)">${escapeHtml(shortTitle)}</text>
           <text x="${x + 12}" y="${y + 58}" font-family="var(--font-mono)" font-size="10.5" fill="var(--text-secondary)">&rarr; ${escapeHtml(shortNode)}</text>
         </g>
@@ -1083,10 +1119,10 @@
       return;
     }
 
-    const bestAnnual = Math.max(report.tco.annualSavingsVsZapierUsd, report.tco.annualSavingsVsMakeUsd, 0);
-    const paybackDays = bestAnnual > 0 ? Math.max(1, Math.ceil((99 / bestAnnual) * 365)) : null;
+    const baselineAnnual = getBaselineAnnualSavings(report);
+    const paybackDays = baselineAnnual > 0 ? Math.max(1, Math.ceil((99 / baselineAnnual) * 365)) : null;
     const paybackNote = paybackDays
-      ? ` At ${formatMoney(bestAnnual)}/yr in savings, the $99 Agency Hardening Kit pays for itself in ${paybackDays} day${paybackDays === 1 ? "" : "s"}.`
+      ? ` At ${formatMoney(baselineAnnual)}/yr in savings, the $99 Agency Hardening Kit pays for itself in ${paybackDays} day${paybackDays === 1 ? "" : "s"}.`
       : "";
 
     el.innerHTML = `<strong>Cutover risk detected:</strong> This workflow carries ${escapeHtml(triggers.join(", "))}. Ensure Postgres webhook idempotency (<code>ops.webhook_idempotency</code>) and DLQ error replay before switching production webhooks.${escapeHtml(paybackNote)}`;
@@ -1115,18 +1151,23 @@
           <td><strong>${escapeHtml(f.stepTitle)}</strong></td>
           <td><code>${escapeHtml(f.n8nEquivalent)}</code></td>
           <td>${escapeHtml(f.parity)}</td>
-          <td class="num effort-cell">${f.effortHours}h</td>
+          <td class="num effort-cell">${formatHours(f.effortHours)}</td>
           <td>${badges}</td>
+          <td class="row-toggle-cell">
+            <svg class="row-chevron" width="12" height="12" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <path d="M6 4l4 4-4 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </td>
         </tr>
         <tr class="finding-detail-row ${isExpanded ? "" : "hidden"}" data-detail-for="${idx}">
-          <td colspan="6" class="finding-detail-cell">
+          <td colspan="7" class="finding-detail-cell">
             <div class="detail-grid">
               <div>
                 <p><strong>Mitigation:</strong> ${escapeHtml(f.mitigation)}</p>
                 <p><strong>Operational note:</strong> ${escapeHtml(f.notes)}</p>
               </div>
               <div>
-                <p><strong>Effort breakdown (${f.effortHours}h):</strong></p>
+                <p><strong>Effort breakdown (${formatHours(f.effortHours)}):</strong></p>
                 <div class="effort-pills">${factorPills}</div>
               </div>
             </div>
@@ -1210,24 +1251,25 @@
     const upFrontCost = report.effort.estimatedMigrationCostUsd;
 
     const w = 440;
-    const h = 210;
+    const h = 196;
     const ml = 50;
     const mr = 18;
-    const mt = 18;
-    const mb = 32;
+    const mt = 20;
+    const mb = 30;
     const plotW = w - ml - mr;
     const plotH = h - mt - mb;
 
-    const maxY = Math.max(100, currentMonthly * 12, upFrontCost + n8nMonthly * 12) * 1.1;
+    const rawMaxY = Math.max(100, currentMonthly * 12, upFrontCost + n8nMonthly * 12) * 1.1;
+    const maxY = niceAxisMax(rawMaxY);
     const xOf = (m) => ml + (m / 12) * plotW;
     const yOf = (val) => mt + plotH - (val / maxY) * plotH;
 
     const gridLines = [0, 0.25, 0.5, 0.75, 1].map((f) => {
-      const val = Math.round(maxY * f);
+      const val = maxY * f;
       const y = yOf(val);
       return `
         <line x1="${ml}" y1="${y}" x2="${w - mr}" y2="${y}" stroke="var(--border-subtle)" stroke-width="1"/>
-        <text x="${ml - 6}" y="${y + 3.5}" text-anchor="end" font-family="var(--font-mono)" font-size="9.5" fill="var(--text-muted)">$${val >= 1000 ? (val / 1000).toFixed(1) + "k" : val}</text>
+        <text x="${ml - 6}" y="${y + 3.5}" text-anchor="end" font-family="var(--font-mono)" font-size="9.5" fill="var(--text-muted)">${formatAxisDollar(val)}</text>
       `;
     }).join("");
 
@@ -1245,7 +1287,7 @@
       const bx = xOf(payback);
       const by = yOf(currentMonthly * payback);
       const labelAnchor = payback > 8.5 ? "end" : "start";
-      const labelDx = payback > 8.5 ? -6 : 6;
+      const labelDx = payback > 8.5 ? -6 : payback < 2.5 ? 10 : 6;
       breakevenMarker = `
         <line x1="${bx}" y1="${mt}" x2="${bx}" y2="${mt + plotH}" stroke="var(--ok-ink)" stroke-width="1.25" stroke-dasharray="3 3"/>
         <circle cx="${bx}" cy="${by}" r="3.5" fill="var(--ok-ink)"/>
@@ -1254,6 +1296,16 @@
     }
 
     const baseLabel = baselineKey === "make" ? "Make.com" : "Zapier";
+    document.getElementById("breakevenLegend").innerHTML = `
+      <span class="breakeven-legend-item">
+        <span class="legend-swatch legend-swatch-base"></span>
+        <span>${escapeHtml(baseLabel)} (${formatMoney(currentMonthly * 12)}/yr)</span>
+      </span>
+      <span class="breakeven-legend-item">
+        <span class="legend-swatch legend-swatch-n8n"></span>
+        <span>Migration + n8n (${formatMoney(upFrontCost + n8nMonthly * 12)}/yr)</span>
+      </span>
+    `;
     document.getElementById("breakevenChartWrap").innerHTML = `
       <svg viewBox="0 0 ${w} ${h}" xmlns="http://www.w3.org/2000/svg" aria-label="12-month cumulative cost comparison chart">
         ${gridLines}
@@ -1262,12 +1314,6 @@
         <line x1="${currX1}" y1="${currY1}" x2="${currX2}" y2="${currY2}" stroke="var(--text-muted)" stroke-width="2" stroke-dasharray="5 3"/>
         <line x1="${n8nX1}" y1="${n8nY1}" x2="${n8nX2}" y2="${n8nY2}" stroke="var(--accent-ink)" stroke-width="2.25"/>
         ${breakevenMarker}
-        <g font-family="var(--font-sans)" font-size="10">
-          <line x1="${ml + 6}" y1="${mt + 8}" x2="${ml + 20}" y2="${mt + 8}" stroke="var(--text-muted)" stroke-width="2" stroke-dasharray="4 2"/>
-          <text x="${ml + 24}" y="${mt + 11.5}" fill="var(--text-secondary)">${baseLabel} (${formatMoney(currentMonthly * 12)}/yr)</text>
-          <line x1="${ml + 6}" y1="${mt + 22}" x2="${ml + 20}" y2="${mt + 22}" stroke="var(--accent-ink)" stroke-width="2.25"/>
-          <text x="${ml + 24}" y="${mt + 25.5}" fill="var(--text-primary)">Migration + n8n (${formatMoney(upFrontCost + n8nMonthly * 12)}/yr)</text>
-        </g>
       </svg>
     `;
   }
@@ -1319,11 +1365,11 @@
   }
 
   function renderKitPayback(report) {
-    const bestAnnual = Math.max(report.tco.annualSavingsVsZapierUsd, report.tco.annualSavingsVsMakeUsd, 0);
+    const baselineAnnual = getBaselineAnnualSavings(report);
     const line = document.getElementById("kitPaybackLine");
-    if (bestAnnual > 0) {
-      const days = Math.max(1, Math.ceil((99 / bestAnnual) * 365));
-      line.textContent = `At ${formatMoney(bestAnnual)}/yr in savings, the $99 Agency Hardening Kit pays for itself in ${days} day${days === 1 ? "" : "s"}.`;
+    if (baselineAnnual > 0) {
+      const days = Math.max(1, Math.ceil((99 / baselineAnnual) * 365));
+      line.textContent = `At ${formatMoney(baselineAnnual)}/yr in savings, the $99 Agency Hardening Kit pays for itself in ${days} day${days === 1 ? "" : "s"}.`;
     } else {
       line.textContent = "Includes SUL-safe single-tenant Docker/Caddy stacks, Postgres idempotency tables, and DLQ replay workflows.";
     }
@@ -1338,7 +1384,7 @@
       ...(by ? [`- Prepared By: ${by}`] : []),
       ...(forClient ? [`- Prepared For: ${forClient}`] : []),
       `- Readiness Score: ${report.score}/100 (Grade ${report.grade})`,
-      `- Migration Effort: ${report.effort.estimatedHours}h (${formatMoney(report.effort.estimatedMigrationCostUsd)} @ ${formatMoney(report.effort.agencyHourlyRateUsd)}/hr) — ${report.effort.paybackMonths !== null ? report.effort.paybackMonths + " mo payback" : "no monthly payback"}`,
+      `- Migration Effort: ${formatHours(report.effort.estimatedHours)} (${formatMoney(report.effort.estimatedMigrationCostUsd)} @ ${formatMoney(report.effort.agencyHourlyRateUsd)}/hr) — ${report.effort.paybackMonths !== null ? report.effort.paybackMonths + " mo payback" : "no monthly payback"}`,
       `- Recommendation: **${report.tco.recommendedOption === "n8n_cloud" ? "n8n Cloud" : "Self-Hosted BYOC"}** — ${report.tco.reason}`,
       "",
       "## 3-Way TCO (Dec 2026 Pricing)",
@@ -1349,7 +1395,7 @@
       "## Step Parity & Effort",
       "| # | Step | n8n Node | Parity | Effort | Flags |",
       "|---:|---|---|---|---:|---|",
-      ...report.findings.map((f) => `| ${f.stepIndex} | ${f.stepTitle} | \`${f.n8nEquivalent}\` | ${f.parity} | ${f.effortHours}h | ${f.flags.join(", ") || "none"} |`),
+      ...report.findings.map((f) => `| ${f.stepIndex} | ${f.stepTitle} | \`${f.n8nEquivalent}\` | ${f.parity} | ${formatHours(f.effortHours)} | ${f.flags.join(", ") || "none"} |`),
       "",
       "## Cutover & Webhook Checklist",
       ...report.checklist.map((c) => `- [${checkedItems.has(c.id) ? "x" : " "}] **[${c.triggered ? "TRIGGERED" : "STANDARD"}] ${c.title}** — ${c.verificationStep}`)

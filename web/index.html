@@ -120,7 +120,15 @@
 
       <section class="rail-section">
         <details class="whitelabel-details">
-          <summary>White-label report header <span class="muted-tag">optional</span></summary>
+          <summary>
+            <span class="whitelabel-summary-title">
+              <svg class="disclosure-chevron" width="12" height="12" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                <path d="M6 4l4 4-4 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+              White-label report header
+            </span>
+            <span class="muted-tag">optional</span>
+          </summary>
           <div class="whitelabel-fields">
             <div class="control-block">
               <label class="field-label" for="preparedByInput">Prepared by (Agency name)</label>
@@ -179,8 +187,8 @@
             <p class="panel-sub" id="workflowTitleMeta"></p>
           </div>
           <div class="legend-inline" aria-label="Node parity legend">
-            <span class="legend-item"><i class="dot dot-ok"></i>Direct match</span>
-            <span class="legend-item"><i class="dot dot-warn"></i>OAuth / refactor</span>
+            <span class="legend-item"><i class="dot dot-ok"></i>Full parity</span>
+            <span class="legend-item"><i class="dot dot-warn"></i>Partial parity</span>
             <span class="legend-item"><i class="dot dot-danger"></i>HTTP fallback</span>
           </div>
         </div>
@@ -195,15 +203,25 @@
         </div>
 
         <div class="table-wrap">
-          <table class="hairline-table" id="findingsTable">
+          <table class="hairline-table findings-table" id="findingsTable">
+            <colgroup>
+              <col class="col-idx" />
+              <col class="col-step" />
+              <col class="col-node" />
+              <col class="col-parity" />
+              <col class="col-effort" />
+              <col class="col-flags" />
+              <col class="col-chevron" />
+            </colgroup>
             <thead>
               <tr>
-                <th>#</th>
+                <th class="num">#</th>
                 <th>Source Step</th>
                 <th>n8n Equivalent</th>
                 <th>Parity</th>
-                <th>Effort</th>
+                <th class="num">Effort</th>
                 <th>Risk Flags</th>
+                <th class="col-chevron-head" aria-label="Expand details"></th>
               </tr>
             </thead>
             <tbody></tbody>
@@ -229,6 +247,7 @@
           </div>
           <div class="visual-box">
             <h3>12-month cumulative spend &amp; breakeven</h3>
+            <div id="breakevenLegend" class="breakeven-legend"></div>
             <div id="breakevenChartWrap" class="breakeven-wrap"></div>
           </div>
         </div>
