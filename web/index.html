@@ -5,6 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>n8n-migration-workbench v1.1 — Local Zapier &amp; Make Parity, Effort &amp; TCO</title>
   <meta name="description" content="100% local, zero-network Zapier & Make.com to n8n migration diagnostic, OAuth-gap scanner, effort/payback estimator, and December 2026 3-way TCO calculator." />
+  <script>
+    (function () {
+      var saved = null;
+      try { saved = localStorage.getItem("n8n-workbench-theme"); } catch (e) {}
+      var isDark = saved === "dark" || (saved !== "light" && window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches);
+      document.documentElement.setAttribute("data-theme", isDark ? "dark" : "light");
+    })();
+  </script>
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>

@@ -1538,14 +1538,44 @@
     if (lastReport) downloadFile("n8n-migration-report.json", JSON.stringify(lastReport, null, 2), "application/json");
   });
 
-  // Light / Dark neutral carbon toggle
+  // Light / Dark neutral carbon toggle (respects system preference unless overridden in localStorage)
+  const THEME_KEY = "n8n-workbench-theme";
   const themeBtn = document.getElementById("themeToggle");
+  const darkQuery = window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
+
+  function getSavedTheme() {
+    try {
+      const val = localStorage.getItem(THEME_KEY);
+      return val === "dark" || val === "light" ? val : null;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function applyTheme(theme) {
+    document.documentElement.setAttribute("data-theme", theme);
+    themeBtn.textContent = theme === "dark" ? "Light" : "Dark";
+    themeBtn.setAttribute("aria-label", theme === "dark" ? "Switch to light mode" : "Switch to dark mode");
+  }
+
+  applyTheme(getSavedTheme() || (darkQuery && darkQuery.matches ? "dark" : "light"));
+
   themeBtn.addEventListener("click", () => {
-    const html = document.documentElement;
-    const next = html.getAttribute("data-theme") === "dark" ? "light" : "dark";
-    html.setAttribute("data-theme", next);
-    themeBtn.textContent = next === "dark" ? "Light" : "Dark";
+    const current = document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light";
+    const next = current === "dark" ? "light" : "dark";
+    applyTheme(next);
+    try {
+      localStorage.setItem(THEME_KEY, next);
+    } catch (e) {}
   });
+
+  if (darkQuery && darkQuery.addEventListener) {
+    darkQuery.addEventListener("change", (e) => {
+      if (!getSavedTheme()) {
+        applyTheme(e.matches ? "dark" : "light");
+      }
+    });
+  }
 
   // Boot with default sample loaded so the workbench renders immediately
   loadSample("zapier");
