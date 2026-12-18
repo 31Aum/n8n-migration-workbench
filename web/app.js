@@ -828,9 +828,10 @@
     errEl.classList.add("hidden");
 
     try {
-    if (!workflows.length || workflows.every((w) => w.steps.length === 0)) {
-      throw new Error("No workflow steps found in input.");
-    }
+      const workflows = parseInput(document.getElementById("workflowInput").value);
+      if (!workflows.length || workflows.every((w) => w.steps.length === 0)) {
+        throw new Error("No workflow steps found in input.");
+      }
       const monthlyRuns = Math.max(100, Number(document.getElementById("runsSlider").value) || 2500);
       const vpsCost = Math.max(0, Number(document.getElementById("vpsCostInput").value) || 0);
       const agencyRate = Math.max(1, Number(document.getElementById("agencyRateInput").value) || 100);

@@ -1241,9 +1241,12 @@ input[type="range"] {
   gap: 4px;
 }
 
-.manifest-item code {
-  font-size: 11.5px;
+.manifest-item > code {
+  font-size: 11px;
   align-self: flex-start;
+  white-space: nowrap;
+  max-width: 100%;
+  overflow-x: auto;
 }
 
 .manifest-item span {
